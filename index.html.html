@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('ats.theme')||'dark'}catch(e){}</script>
+<title>AI Text Summariser</title>
+<meta name="claude:search" content="Dark, AI SaaS style web app that turns pasted text into Short, Medium or Long summaries. Has a landing page, a new summary form with character counter, a side-by-side review with an editable summary, a saved history and a usage guide with a short-text rejection demo. Works like a TL;DR or text summarizer tool and saves summaries to a user account.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens ---------- */
+:root{--bg:#070A12;--s1:#0E1324;--s2:#151B33;--bd:#232B47;--tx:#E8EAF4;--mut:#9AA3BC;--blue:#4F7CFF;--vio:#8B5CF6;--cy:#38BDF8;--ok:#34D399;--er:#F87171;--warn:#FBBF24;
+--in:#0A0F1F;--hv:#1c2442;--g:linear-gradient(135deg,#4F7CFF,#8B5CF6);--f:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fh:Sora,"DM Sans",system-ui,sans-serif;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100vh;background:radial-gradient(800px 420px at 85% -5%,color-mix(in srgb,var(--blue) 22%,transparent),transparent),radial-gradient(640px 380px at -5% 8%,color-mix(in srgb,var(--vio) 18%,transparent),transparent),var(--bg);color:var(--tx);font:400 1rem/1.6 var(--f)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px)}
+h1,h2,h3{font-family:var(--fh);line-height:1.15;margin:0 0 .5em;letter-spacing:-.02em}
+h1{font-size:clamp(2.1rem,5.6vw,3.6rem);font-weight:800}h2{font-size:clamp(1.5rem,3.4vw,2.05rem);font-weight:700}h3{font-size:1.05rem;font-weight:600}
+p{margin:0 0 1em}.mut{color:var(--mut)}.bad{color:var(--er)}.good{color:var(--ok)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+/* ---------- Navigation ---------- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--bd)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font:700 1.05rem var(--fh);color:var(--tx);text-decoration:none}
+.logo b{width:34px;height:34px;border-radius:10px;background:var(--g);display:grid;place-items:center}
+.links{display:flex;gap:4px}
+.links a{padding:8px 14px;border-radius:10px;color:var(--mut);text-decoration:none;font-weight:500;font-size:.95rem;transition:color .2s,background .2s}
+.links a:hover{color:var(--tx);background:var(--s2)}.links a.on{color:var(--tx);background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
+.burger{display:none}
+@media(max-width:760px){.burger{display:inline-flex}.links{display:none;position:absolute;left:0;right:0;top:64px;flex-direction:column;background:var(--s1);padding:12px 20px;border-bottom:1px solid var(--bd)}.links.open{display:flex}}
+/* ---------- Components ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:10px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font:600 .95rem var(--f);cursor:pointer;text-decoration:none;transition:transform .15s,background .2s,box-shadow .2s}
+.btn:hover{background:var(--hv);transform:translateY(-1px)}
+.btn.p{background:var(--g);border-color:transparent;box-shadow:0 8px 24px -10px rgba(99,102,241,.9)}.btn.p:hover{box-shadow:0 12px 30px -10px rgba(139,92,246,.95)}
+.btn.sm{padding:7px 12px;font-size:.85rem}.btn.dg:hover,.btn.arm{color:var(--er);border-color:var(--er)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.card{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--bd);border-radius:16px;padding:22px}
+.ico{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:rgba(79,124,255,.15);color:#A9BBFF;margin-bottom:14px}.ico .i{width:21px;height:21px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;border:1px solid var(--bd);background:rgba(79,124,255,.1);color:#C4D0FF;font-size:.85rem;margin-bottom:18px}
+.bdg{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;font-weight:600;background:rgba(139,92,246,.2);color:#D4C2FF;text-transform:capitalize}.bdg.demo{background:rgba(251,191,36,.14);color:var(--warn);text-transform:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+textarea,input[type=text],input[type=email],input[type=password],select{width:100%;background:var(--in);border:1px solid var(--bd);border-radius:10px;color:var(--tx);padding:13px 15px;font:inherit;resize:vertical;transition:border-color .2s,box-shadow .2s}
+textarea:focus,input[type=text]:focus,input[type=email]:focus,input[type=password]:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(79,124,255,.25)}
+.err{border-color:var(--er)!important}
+label.l{display:block;font-weight:600;font-size:.9rem;margin:0 0 6px}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.85rem;margin-top:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border:0;padding:0;margin:0}
+.seg label{position:relative;cursor:pointer}.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:block;padding:11px 8px;text-align:center;border:1px solid var(--bd);border-radius:10px;background:var(--in);font-weight:600;transition:border-color .2s,background .2s}
+.seg small{display:block;color:var(--mut);font-weight:400;font-size:.78rem}
+.seg input:checked+span{border-color:var(--blue);background:rgba(79,124,255,.16);box-shadow:0 0 0 3px rgba(79,124,255,.2)}
+.seg input:focus-visible+span{outline:2px solid var(--cy)}
+.sp{width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.shake{animation:shake .3s}
+#toasts{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;display:grid;gap:10px;max-width:calc(100vw - 32px)}
+.toast{padding:12px 16px;border-radius:10px;background:var(--s2);border:1px solid var(--bd);border-left:4px solid var(--blue);box-shadow:0 12px 30px rgba(0,0,0,.45);animation:in .25s both}.toast.ok{border-left-color:var(--ok)}.toast.er{border-left-color:var(--er)}
+/* ---------- Pages ---------- */
+.view{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.sec{padding:36px 0}.hero{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center;padding:56px 0 36px}
+.lead{font-size:1.1rem;max-width:30rem;margin-bottom:28px}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:32px}}
+.demo p{margin:0 0 14px;font-size:.95rem}.demo .src{color:#BFC7DE;font-size:.9rem;margin-bottom:16px}
+.demo .out{min-height:5.2em;padding:14px;border-radius:10px;background:rgba(79,124,255,.1);border:1px solid rgba(79,124,255,.3)}
+.cta{text-align:center;padding:44px 20px;background:linear-gradient(135deg,rgba(79,124,255,.2),rgba(139,92,246,.14))}
+.rv{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}@media(max-width:900px){.rv{grid-template-columns:1fr}}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.orig{white-space:pre-wrap;overflow:auto;max-height:430px;color:#CBD2E6;font-size:.95rem}
+.hc h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}.hc .pv{color:var(--mut);font-size:.92rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:10px 0 16px}
+.hc{transition:border-color .2s}.hc:hover{border-color:#3b4673}
+.empty{text-align:center;padding:48px 20px}
+.step{display:flex;gap:16px;align-items:flex-start}.num{width:34px;height:34px;border-radius:50%;background:var(--g);display:grid;place-items:center;font-weight:700;flex:none}
+details{border:1px solid var(--bd);border-radius:12px;padding:14px 18px;background:var(--s1);margin-bottom:10px}summary{cursor:pointer;font-weight:600}details p{margin:10px 0 0;color:var(--mut)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:12px;text-align:left;border-bottom:1px solid var(--bd)}th{color:var(--mut);font-weight:500}
+footer{border-top:1px solid var(--bd);margin-top:40px;padding:24px 0;color:var(--mut);font-size:.88rem}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Auth, history filters, nav user button */
+.auth{max-width:440px;margin-inline:auto}.auth a{color:var(--cy)}
+.hf{gap:12px;flex-wrap:wrap}.hf input{flex:1 1 220px;width:auto}.hf select{width:auto;flex:0 0 auto;padding-right:36px}
+.links .au{margin-left:8px}.links button.au{white-space:nowrap}
+.pg{gap:14px;align-items:center}
+@media(max-width:760px){.links .au{margin:8px 0 0}}
+
+/* ---------- Themes ---------- */
+[data-theme=light]{--bg:#F4F6FB;--s1:#FFFFFF;--s2:#EEF1F8;--bd:#D9DEEC;--tx:#141A2E;--mut:#5B6480;--blue:#3B64E8;--vio:#7C4DDB;--cy:#0284C7;--in:#FFFFFF;--hv:#D9DEEC;--g:linear-gradient(135deg,#3B64E8,#7C4DDB);color-scheme:light}
+[data-theme=ocean]{--bg:#06141F;--s1:#0B1F2E;--s2:#102B3F;--bd:#1C3B52;--tx:#E6F4FA;--mut:#8DB1C4;--blue:#0EA5E9;--vio:#14B8A6;--cy:#22D3EE;--in:#0B1F2E;--hv:#1C3B52;--g:linear-gradient(135deg,#0EA5E9,#14B8A6);color-scheme:dark}
+[data-theme=sunset]{--bg:#17090F;--s1:#241019;--s2:#321522;--bd:#4A2234;--tx:#FCEBEF;--mut:#C9A0AD;--blue:#F97316;--vio:#EC4899;--cy:#FBBF24;--in:#241019;--hv:#4A2234;--g:linear-gradient(135deg,#F97316,#EC4899);color-scheme:dark}
+[data-theme=emerald]{--bg:#06120D;--s1:#0C1D15;--s2:#12291D;--bd:#1F3D2D;--tx:#E6F7EE;--mut:#8FB8A2;--blue:#10B981;--vio:#84CC16;--cy:#2DD4BF;--in:#0C1D15;--hv:#1F3D2D;--g:linear-gradient(135deg,#10B981,#84CC16);color-scheme:dark}
+[data-theme=light] .bdg{color:var(--vio)}[data-theme=light] .btn.p{color:#fff}
+.theme-sel{background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:7px 10px;font:600 .85rem var(--f);width:auto}
+.stats{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:20px 0}
+.stat b{display:block;font:800 1.9rem var(--fh);background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}.stat span{color:var(--mut);font-size:.88rem}
+.dash2{display:grid;gap:16px;grid-template-columns:2fr 1fr;margin-bottom:16px}@media(max-width:860px){.dash2{grid-template-columns:1fr}}
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:10px}.bars i{flex:1;background:var(--g);border-radius:6px 6px 2px 2px;min-height:3px;opacity:.9}.bars i[data-z]{background:var(--bd);opacity:1}
+.bar-l{display:flex;justify-content:space-between;color:var(--mut);font-size:.75rem;margin-top:6px}
+.mrow{display:grid;grid-template-columns:62px 1fr 28px;gap:10px;align-items:center;font-size:.88rem;margin:10px 0}.mrow u{display:block;height:8px;border-radius:9px;background:var(--bd);text-decoration:none;overflow:hidden}.mrow u i{display:block;height:100%;background:var(--g)}
+.btn.fav{color:var(--warn);border-color:var(--warn)}.btn.fav svg{fill:var(--warn)}
+.tcards{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.tcards label{cursor:pointer;position:relative}.tcards input{position:absolute;opacity:0}.tcards span{display:block;border:2px solid var(--bd);border-radius:12px;padding:10px;font-weight:600;text-align:center;background:var(--s2)}.tcards em{display:block;height:34px;border-radius:8px;margin-bottom:8px}.tcards input:checked+span{border-color:var(--blue)}
+.setg{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.setg form{display:grid;gap:14px}
+.links a,.logo{white-space:nowrap}.links a{padding:8px 10px}.nav{gap:12px}
+.burger{display:none}@media(max-width:760px){.burger{display:inline-flex}}
+
+[hidden]{display:none!important}.drag{outline:2px dashed var(--blue);outline-offset:2px}.seg.two{grid-template-columns:repeat(2,1fr)}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btn.sm{white-space:nowrap}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+<symbol id="i-sl" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-hist" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+</defs></svg>
+
+<header class="top"><div class="wrap nav">
+<a class="logo" href="#home"><b><svg class="i"><use href="#i-spark"/></svg></b>AI Summariser</a>
+<nav class="links" id="lk" aria-label="Main"><a href="#home" data-r="home">Home</a><a href="#dashboard" data-r="dashboard">Dashboard</a><a href="#new" data-r="new">New Summary</a><a href="#history" data-r="history">History</a><a href="#settings" data-r="settings">Settings</a><a href="#guide" data-r="guide">Guide</a><a href="#help" data-r="help">Help</a></nav>
+<select class="theme-sel" id="th" aria-label="Theme"></select>
+<button class="btn sm burger" id="bg" aria-label="Open menu" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer><div class="wrap">© AI Summariser. Summaries are written by Claude (real AI API). Your account and history are stored privately in this browser.</div></footer>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* Standalone mode: same API surface as js/api.js, but accounts and summaries live in this browser
+   (localStorage) and summaries are written by Claude through the page's `sample` capability. */
+const API=(()=>{
+ const mem={};const ls={get:k=>{try{return localStorage.getItem(k)}catch{return mem[k]??null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{mem[k]=v}}};
+ const rd=(k,d)=>{try{return JSON.parse(ls.get(k))??d}catch{return d}},wr=(k,v)=>ls.set(k,JSON.stringify(v));
+ const E=(status,code,message)=>Object.assign(new Error(message),{status,code});
+ const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ats:"+s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+ const uid=()=>ls.get("ats.session"),users=()=>rd("ats.users",[]),me=()=>{const u=users().find(x=>x.id===uid());if(!u)throw E(401,"UNAUTHORIZED","Please sign in.");return u};
+ const pub=u=>({id:u.id,name:u.name,email:u.email,created_at:u.created_at});
+ const dk=()=>"ats.data."+me().id,all=()=>rd(dk(),[]),save=a=>wr(dk(),a);
+ const find=id=>{const r=all().find(x=>x.id===id);if(!r)throw E(404,"NOT_FOUND","Summary not found.");return r};
+async function viaServer(source_text, mode, style) {
+  const GEMINI_API_KEY = "AQ.Ab8RN6KD3fsRtiz9_hH6JlibD3cu2z3v1gKOA3jxfdmL7ejw5g";
+  const prompt = promptFor(source_text, mode, style);
+  let res;
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }]
+      })
+    });
+  } catch {
+    throw E(503, "AI_UNAVAILABLE", "Internet connection check karein aur dobara try karein.");
+  }
+  if (res.status === 429) throw E(429, "AI_SERVICE_ERROR", "Too many requests. Thodi der baad try karein.");
+  let d = null;
+  try { d = await res.json(); } catch {}
+  const summary = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!res.ok || !summary || !summary.trim()) {
+    throw E(502, "AI_SERVICE_ERROR", d?.error?.message || "AI abhi summary nahi bana pa raha. Dobara try karein.");
+  }
+  return { text: summary };
+}
+const NB={short:"2 to 3",medium:"4 to 5",long:"6 to 8"};
+const STYLES=["paragraph","bullets"];
+const promptFor=(text,mode,style)=>style==="bullets"
+ ?`Summarise the text below as ${NB[mode]} bullet points. Start every line with "- " and keep each bullet to one short sentence. Write in the same language as the text. Return only the bullet list, with no preface or heading.\n\n---\n${text}`
+ :`Summarise the text below in ${NS[mode]}. Write in the same language as the text. Return only the summary, with no preface or formatting.\n\n---\n${text}`;
+const NS={short:"1 to 2 sentences",medium:"3 to 4 sentences",long:"6 to 8 sentences"};
+ const sess=u=>{ls.set("ats.session",u.id);return pub(u)};
+ return{
+  isSignedIn:()=>!!uid()&&users().some(u=>u.id===uid()),
+  async register(name,email,password){email=String(email).toLowerCase();if(String(name).trim().length<2)throw E(400,'VALIDATION_ERROR','Name must be at least 2 characters.');if(!/^\S+@\S+\.\S+$/.test(email))throw E(400,'VALIDATION_ERROR','Enter a valid email address.');if(password.length<8||password.length>72)throw E(400,'VALIDATION_ERROR','Password must be at least 8 characters.');if(users().some(u=>u.email===email))throw E(409,"EMAIL_TAKEN","An account with this email already exists.");
+   const u={id:crypto.randomUUID(),name,email,hash:await hash(password),created_at:new Date().toISOString()};wr("ats.users",[...users(),u]);return sess(u)},
+  async login(email,password){const u=users().find(x=>x.email===email.toLowerCase());if(!u||u.hash!==await hash(password))throw E(401,"INVALID_CREDENTIALS","Email or password is incorrect.");return sess(u)},
+  logout:()=>ls.set("ats.session",""),
+  me:async()=>pub(me()),
+  async updateProfile(name){const us=users(),u=us.find(x=>x.id===me().id);u.name=name;wr("ats.users",us);return pub(u)},
+  async changePassword(cur,nw){const us=users(),u=us.find(x=>x.id===me().id);if(u.hash!==await hash(cur))throw E(403,"WRONG_PASSWORD","Current password is incorrect.");u.hash=await hash(nw);wr("ats.users",us);return null},
+  async summarize({title,source_text,mode,style}){
+   me();source_text=String(source_text||'').trim();if(source_text.length<100)throw E(400,'VALIDATION_ERROR','Source text must be at least 100 characters.');if(source_text.length>20000)throw E(400,'VALIDATION_ERROR','Source text must be at most 20,000 characters.');if(!NS[mode])throw E(400,'VALIDATION_ERROR','Mode must be short, medium or long.');style=style||"paragraph";if(!STYLES.includes(style))throw E(400,'VALIDATION_ERROR','Format must be paragraph or bullets.');const sample=typeof claude!=="undefined"?await claude.use("sample"):null;
+   let out;if(sample){try{out=await sample(promptFor(source_text,mode,style),{cache:false})}
+   catch(e){throw E(e.code==="rate_limited"?429:502,"AI_SERVICE_ERROR",e.code==="not_granted"?"Allow Claude access to create summaries.":e.code==="rate_limited"?"Too many requests. Wait a moment and try again.":"The AI could not summarise this right now. Try again.")}}else{out=await viaServer(source_text,mode,style)}
+   const r={id:crypto.randomUUID(),owner_id:me().id,title:title||source_text.slice(0,50).replace(/\s+/g," ").trim(),source_text,mode,style,summary_text:out.text.trim(),favorite:false,created_at:new Date().toISOString()};
+   save([r,...all()]);return r},
+  async list({page=1,limit=10,mode,search,favorite}={}){let a=all().filter(r=>(!mode||r.mode===mode)&&(!favorite||r.favorite)&&(!search||r.title.toLowerCase().includes(search.toLowerCase())));
+   return{items:a.slice((page-1)*limit,page*limit).map(({source_text,...r})=>r),page,limit,total:a.length,total_pages:Math.ceil(a.length/limit)}},
+  get:async id=>find(id),
+  async update(id,f){if(f.summary_text!==undefined&&!String(f.summary_text).trim())throw E(400,'VALIDATION_ERROR','Summary cannot be empty.');if(f.title!==undefined&&!String(f.title).trim())throw E(400,'VALIDATION_ERROR','Title cannot be empty.');const a=all(),r=a.find(x=>x.id===id);if(!r)throw E(404,"NOT_FOUND","Summary not found.");Object.assign(r,Object.fromEntries(Object.entries(f).filter(([,v])=>v!==undefined)));save(a);return r},
+  async remove(id){find(id);save(all().filter(r=>r.id!==id));return null},
+  async seed(){const a=all();if(a.some(r=>r.sample))return 0;const T=[["Remote work and teams","short","Remote work has changed how teams collaborate. Many employees report fewer interruptions and better focus at home, but they miss the casual conversations that spark ideas. Companies now try hybrid schedules and regular check-ins.","Remote work improves focus but weakens spontaneous collaboration, so teams rely on clear communication habits."],["Why sleep matters","short","Regular sleep improves memory, mood and immune health. Adults need seven to nine hours each night. A fixed bedtime, fewer screens before bed and no late caffeine all help the body settle into a steady rhythm.","Seven to nine hours of regular sleep supports memory, mood and immunity, helped by a fixed bedtime and less late screen time and caffeine."]];
+   const n=T.map(([title,mode,source_text,summary_text],i)=>({id:crypto.randomUUID(),owner_id:me().id,title,source_text,mode,summary_text,favorite:false,sample:true,created_at:new Date(Date.now()-i*864e5).toISOString()}));save([...n,...a]);return n.length},
+  test:{sid:()=>uid(),restore(id,emails){const gone=users().filter(u=>emails.includes(u.email));gone.forEach(u=>{try{localStorage.removeItem('ats.data.'+u.id)}catch{}});wr('ats.users',users().filter(u=>!emails.includes(u.email)));ls.set('ats.session',id)}},
+  async stats(){const a=all(),modes={short:0,medium:0,long:0};a.forEach(r=>modes[r.mode]++);const d0=new Date();d0.setHours(0,0,0,0);
+   const days=Array.from({length:14},(_,i)=>{const d=new Date(d0);d.setDate(d0.getDate()-13+i);const k=d.toISOString().slice(0,10);return{date:k,count:a.filter(r=>r.created_at.slice(0,10)===k).length}});
+   return{total:a.length,favorites:a.filter(r=>r.favorite).length,source_chars:a.reduce((s,r)=>s+r.source_text.length,0),summary_chars:a.reduce((s,r)=>s+r.summary_text.length,0),modes,days}}
+ };
+})();
+
+/* ---------- Helpers and reusable components ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const ic=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+const words=t=>(t.trim().match(/\S+/g)||[]).length;
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const fmt=d=>new Date(d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+function h(tag,a={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(a)){if(k==="class")e.className=v;else if(k==="html")e.innerHTML=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)}e.append(...kids);return e}
+function toast(msg,type=""){const t=h("div",{class:"toast "+type,role:"status"},msg);$("#toasts").append(t);setTimeout(()=>{t.style.transition="opacity .3s";t.style.opacity=0;setTimeout(()=>t.remove(),300)},3200)}
+async function copy(text){let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{const t=h("textarea",{style:"position:fixed;opacity:0"});t.value=text;document.body.append(t);t.select();try{ok=document.execCommand("copy")}catch{}t.remove()}ok?toast("Copied to clipboard","ok"):toast("Copy failed. Select the text and copy it manually.","er")}
+const modeBadge=m=>h("span",{class:"bdg"},m);
+
+/* ---------- Session and API helpers (backend client lives in js/api.js) ---------- */
+let curUser=null,nextHash=null;
+const PROTECTED=["dashboard","new","review","history","settings","tests"];
+const THEMES={dark:["Midnight","#4F7CFF,#8B5CF6"],light:["Light","#3B64E8,#7C4DDB"],ocean:["Ocean","#0EA5E9,#14B8A6"],sunset:["Sunset","#F97316,#EC4899"],emerald:["Emerald","#10B981,#84CC16"]};
+function setTheme(t){if(!THEMES[t])t="dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("ats.theme",t)}catch{}const sel=$("#th");if(sel)sel.value=t}
+const curTheme=()=>document.documentElement.dataset.theme||"dark";
+const th=$("#th");Object.entries(THEMES).forEach(([k,v])=>th.append(h("option",{value:k},v[0])));th.addEventListener("change",e=>setTheme(e.target.value));th.value=curTheme();
+let DL=null;try{if(typeof claude!=="undefined")claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch{}
+const download=(name,text,type="text/plain")=>{
+ if(DL){DL.save({filename:name,data:text}).catch(e=>{if(!e||e.code!=="declined")toast("Could not save the file: "+((e&&e.message)||"error"),"er")});return}
+ const a=h("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name});document.body.append(a);a.click();a.remove()};
+const userName=()=>curUser?curUser.name.split(" ")[0]:"";
+function toLogin(msg){nextHash=location.hash&&location.hash!=="#login"?location.hash:null;if(msg)toast(msg,"er");location.hash="#login"}
+// Returns true when the error was a session problem and the user was sent to sign in.
+function authFail(e){if(e&&e.status===401){curUser=null;renderNav();toLogin("Your session has expired. Please sign in again.");return true}return false}
+function renderNav(){
+ const lk=$("#lk");lk.querySelectorAll(".au").forEach(n=>n.remove());
+ if(API.isSignedIn()){
+  const b=h("button",{class:"btn sm au",type:"button",onclick:()=>{API.logout();curUser=null;nextHash=null;toast("Signed out","ok");renderNav();location.hash="#home";render()}});
+  b.innerHTML=ic("x")+" Sign out";if(curUser)b.title=curUser.name;lk.append(b);
+ }else lk.append(h("a",{href:"#login","data-r":"login",class:"au"},"Sign in"));
+ document.querySelectorAll(".links a").forEach(a=>a.classList.toggle("on",a.dataset.r===(location.hash.slice(1).split("/")[0]==="review"?"history":location.hash.slice(1).split("/")[0]||"home")));
+}
+
+/* ---------- Views ---------- */
+let curId=null;
+const views={};
+
+views.home=r=>{
+ const S={q:"Remote work has changed how teams collaborate. Many employees report fewer interruptions and better focus at home, but they miss the casual conversations that spark ideas. Companies now try hybrid schedules, shared documents and regular check-ins to balance flexibility with connection. Leaders say clear communication habits matter more than where people sit.",
+  short:"Remote work improves focus but weakens spontaneous collaboration, so teams rely on clear communication habits.",
+  medium:"Remote work gives employees fewer interruptions and better focus, yet it reduces the casual conversations that spark ideas. Companies respond with hybrid schedules, shared documents and regular check-ins, and leaders say communication habits matter more than location.",
+  long:"Employees report fewer interruptions and better focus at home, but they miss casual conversations that spark ideas. Companies now try hybrid schedules, shared documents and regular check-ins to balance flexibility with connection. Leaders say clear communication habits matter more than where people sit."};
+ r.innerHTML=`<section class="view hero"><div>
+ <span class="pill">${ic("spark")} Summaries in seconds</span>
+ <h1>Read less. Understand more.</h1>
+ <p class="mut lead">Made for students reading long articles and club members writing up meeting minutes. Paste your text, choose how short you want it, check the result beside the original and edit it before you save.</p>
+ <div class="row"><a class="btn p" href="#new">Get Started</a><a class="btn" href="#guide">How it works</a></div></div>
+ <div class="card demo" aria-label="Live example"><p class="mut" style="font-size:.85rem">Try a live example</p><p class="src" id="dq"></p>
+ <fieldset class="seg" id="dm"><label><input type="radio" name="dm" value="short"><span>Short</span></label><label><input type="radio" name="dm" value="medium" checked><span>Medium</span></label><label><input type="radio" name="dm" value="long"><span>Long</span></label></fieldset>
+ <p class="out" id="do" style="margin-top:14px;margin-bottom:0" aria-live="polite"></p></div></section>
+ <section class="sec"><h2>Built for reading faster</h2><div class="grid">
+ <div class="card"><div class="ico">${ic("sl")}</div><h3>Three lengths</h3><p class="mut">Short for the gist, Medium for key points, Long for detail.</p></div>
+ <div class="card"><div class="ico">${ic("cols")}</div><h3>Side-by-side review</h3><p class="mut">Check every summary against the original text.</p></div>
+ <div class="card"><div class="ico">${ic("edit")}</div><h3>Edit before you save</h3><p class="mut">Change the wording until it says what you need.</p></div>
+ <div class="card"><div class="ico">${ic("hist")}</div><h3>Saved history</h3><p class="mut">Open, copy or delete any earlier summary.</p></div></div></section>
+ <section class="sec" id="users"><h2>Who it is for</h2><p class="mut">Two groups shaped how this app works.</p><div class="grid">
+  <div class="card"><h3>Students</h3>
+   <p style="margin:10px 0 4px"><b>Problem</b></p><p class="mut" style="margin:0">Long journal articles and textbook chapters take hours to read before an exam or a class discussion.</p>
+   <p style="margin:10px 0 4px"><b>What they need</b></p><p class="mut" style="margin:0">The gist first, then more detail when a topic matters.</p>
+   <p style="margin:10px 0 4px"><b>How the app helps</b></p><p class="mut" style="margin:0">Medium or Long summaries give key points. The original sits beside the summary so they can check it, and edits are saved in History.</p></div>
+  <div class="card"><h3>Club members</h3>
+   <p style="margin:10px 0 4px"><b>Problem</b></p><p class="mut" style="margin:0">Someone has to turn a long meeting into short minutes, and points are easy to miss.</p>
+   <p style="margin:10px 0 4px"><b>What they need</b></p><p class="mut" style="margin:0">A short, clear note that everyone can read and act on.</p>
+   <p style="margin:10px 0 4px"><b>How the app helps</b></p><p class="mut" style="margin:0">Short or Medium summaries of meeting notes, editable before saving and kept in History for later.</p></div></div>
+  <div class="card" style="margin-top:18px"><h3>How these users shaped the design</h3><ul class="mut" style="margin:8px 0 0;padding-left:20px"><li>Three lengths, because each group needs a different level of detail.</li><li>Side-by-side review and editing, because both groups must be able to trust and correct a summary.</li><li>A 100-character minimum, because very short text has nothing to condense.</li></ul></div></section>
+ <section class="sec"><div class="card cta"><h2>Have a long text waiting?</h2><p class="mut">Your first summary takes about a minute.</p><a class="btn p" href="#new">Create a summary</a></div></section>`;
+ $("#dq",r).textContent=S.q;
+ const show=m=>$("#do",r).textContent=S[m];show("medium");
+ $("#dm",r).addEventListener("change",e=>show(e.target.value));
+};
+
+views.new=r=>{
+ r.innerHTML=`<section class="view sec"><h2>New summary</h2><p class="mut">Paste your text, choose a length and generate. Tip: press Ctrl+Enter (or Cmd+Enter) in the text box to generate. <a href="#help">Need help?</a></p>
+ <form class="card" id="f" novalidate><fieldset id="fs" style="border:0;padding:0;margin:0;display:grid;gap:18px;min-width:0">
+ <div><label class="l" for="ttl">Title (optional)</label><input type="text" id="ttl" maxlength="100" placeholder="For example: Climate report"></div>
+ <div><label class="l" for="src">Text to summarise</label><textarea id="src" rows="12" placeholder="Paste at least 100 characters here…" aria-describedby="hint"></textarea>
+ <div class="meta"><span id="hint" class="mut"></span><span id="cnt" class="mut"></span></div>
+ <div class="tools"><button class="btn sm" id="up" type="button">${ic("open")} Upload .txt or .md file</button><button class="btn sm" id="s1" type="button">${ic("spark")} Sample article</button><button class="btn sm" id="s2" type="button">${ic("spark")} Sample meeting minutes</button><input type="file" id="fl" accept=".txt,.md,.markdown,.text,text/plain,text/markdown" hidden></div>
+ <p class="mut" style="margin:8px 0 0;font-size:.85rem">You can also drag a text file onto the box. Your draft is saved on this device until you generate or clear it.</p></div>
+ <div><span class="l" id="ml">Summary length</span><fieldset class="seg" aria-labelledby="ml">
+ <label><input type="radio" name="mode" value="short"><span>Short<small>1 to 2 sentences</small></span></label>
+ <label><input type="radio" name="mode" value="medium" checked><span>Medium<small>3 to 4 sentences</small></span></label>
+ <label><input type="radio" name="mode" value="long"><span>Long<small>6 to 8 sentences</small></span></label></fieldset></div>
+ <div><span class="l" id="fl2">Format</span><fieldset class="seg two" aria-labelledby="fl2">
+ <label><input type="radio" name="style" value="paragraph" checked><span>Paragraph<small>Flowing sentences</small></span></label>
+ <label><input type="radio" name="style" value="bullets"><span>Bullet points<small>Key points as a list</small></span></label></fieldset></div>
+ <div class="row"><button class="btn p" id="go" type="submit">${ic("spark")} Generate summary</button><button class="btn" id="clr" type="button">${ic("x")} Clear</button></div>
+ </fieldset></form></section>`;
+ const src=$("#src",r),ttl=$("#ttl",r),hint=$("#hint",r),cnt=$("#cnt",r),go=$("#go",r),fs=$("#fs",r);
+ const check=t=>t.length<100?"Please enter at least 100 characters.":t.length>20000?"Text is too long. The maximum is 20,000 characters.":"";
+ const upd=()=>{const n=src.value.trim().length;cnt.textContent=n.toLocaleString()+" / 20,000";src.classList.remove("err");
+  if(!n){hint.textContent="Minimum 100 characters";hint.className="mut"}
+  else if(n<100){const k=100-n;hint.textContent=`${k} more character${k>1?"s":""} needed`;hint.className="bad"}
+  else if(n>20000){hint.textContent="Too long. Maximum is 20,000 characters.";hint.className="bad"}
+  else{hint.textContent="Ready to summarise";hint.className="good"}};
+ const SAMPLES={
+  s1:{t:"Sleep and learning",x:"Sleep plays an important role in how people learn and remember. While we sleep, the brain replays what was studied during the day and moves it from short term to long term storage. Students who sleep well after studying tend to remember more than those who stay up late to cram. Researchers also note that a tired brain finds it harder to pay attention, which makes new material harder to absorb in the first place. Simple habits help: a regular bedtime, avoiding screens late at night, and reviewing key ideas shortly before sleep. None of this replaces studying, but it makes the time spent studying count for more.",m:"medium",f:"paragraph"},
+  s2:{t:"Photography club committee meeting",x:"The committee met on Tuesday to plan the spring term. The chair opened by confirming that membership has grown to 42 students, and the treasurer reported that there are enough funds to cover two outings. It was agreed to hold a portrait workshop in week three and a street photography walk in week six. Priya volunteered to book the studio room, and Daniel will ask the library about exhibition space for the end of term show. There was a long discussion about printing costs, and the committee decided to ask members for a small contribution towards prints. The next meeting is set for the second Tuesday of next month, and the secretary will circulate the minutes this week.",m:"medium",f:"bullets"}};
+ const SK=new Set(Object.values(SAMPLES).map(v=>v.x));
+ const setRadio=(name,v)=>{const el=$(`input[name=${name}][value=${v}]`,r);if(el)el.checked=true};
+ let DK=null;
+ const saveDraft=()=>{if(!DK)return;try{if(!src.value&&!ttl.value.trim())localStorage.removeItem(DK);else localStorage.setItem(DK,JSON.stringify({t:src.value,ttl:ttl.value,m:$("input[name=mode]:checked",r).value,f:$("input[name=style]:checked",r).value}))}catch{}};
+ const dropDraft=()=>{if(!DK)return;try{localStorage.removeItem(DK)}catch{}};
+ src.addEventListener("input",()=>{upd();saveDraft()});upd();
+ ttl.addEventListener("input",saveDraft);r.addEventListener("change",e=>{if(e.target.name==="mode"||e.target.name==="style")saveDraft()});
+ API.me().then(u=>{DK="ats.draft:"+u.email;try{const d=JSON.parse(localStorage.getItem(DK)||"null");if(d&&d.t&&!src.value){src.value=d.t;ttl.value=d.ttl||"";setRadio("mode",d.m);setRadio("style",d.f);upd();toast("Draft restored")}}catch{}}).catch(()=>{});
+ const loadSample=k=>{const cur=src.value.trim();if(cur&&!SK.has(cur)){toast("The text box has your text. Press Clear first to load a sample.","er");return}
+  const v=SAMPLES[k];src.value=v.x;ttl.value=v.t;setRadio("mode",v.m);setRadio("style",v.f);upd();saveDraft();toast("Sample loaded. Press Generate summary.","ok")};
+ $("#s1",r).addEventListener("click",()=>loadSample("s1"));$("#s2",r).addEventListener("click",()=>loadSample("s2"));
+ const loadFile=async f=>{
+  if(!(/\.(txt|md|markdown|text)$/i.test(f.name)||/^text\//.test(f.type))){toast("Only .txt and .md files are supported.","er");return}
+  if(f.size>200000){toast("That file is too large. The limit is 200 KB of text.","er");return}
+  let t;try{t=await f.text()}catch{toast("Could not read that file.","er");return}
+  t=t.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").trim();
+  if(!t){toast("That file is empty.","er");return}
+  src.value=t;if(!ttl.value.trim())ttl.value=f.name.replace(/\.[^.]+$/,"").slice(0,100);upd();saveDraft();toast("Loaded "+f.name,"ok")};
+ const fl=$("#fl",r);$("#up",r).addEventListener("click",()=>fl.click());
+ fl.addEventListener("change",async()=>{const f=fl.files&&fl.files[0];if(f)await loadFile(f);fl.value=""});
+ const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files");
+ src.addEventListener("dragover",e=>{if(hasFiles(e)){e.preventDefault();src.classList.add("drag")}});
+ src.addEventListener("dragleave",()=>src.classList.remove("drag"));
+ src.addEventListener("drop",async e=>{src.classList.remove("drag");if(hasFiles(e)){e.preventDefault();const f=e.dataTransfer.files[0];if(f)await loadFile(f)}});
+ src.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();$("#f",r).requestSubmit()}});
+ $("#clr",r).addEventListener("click",()=>{src.value="";ttl.value="";upd();dropDraft();src.focus();toast("Cleared")});
+ $("#f",r).addEventListener("submit",async e=>{
+  e.preventDefault();const t=src.value.trim(),err=check(t);
+  if(err){src.classList.add("err","shake");setTimeout(()=>src.classList.remove("shake"),350);hint.textContent=err;hint.className="bad";toast(err,"er");src.focus();return}
+  const mode=$("input[name=mode]:checked",r).value;
+  fs.disabled=true;go.innerHTML='<span class="sp"></span> Summarising…';
+  try{
+   const style=$("input[name=style]:checked",r).value;
+   const rec=await API.summarize({title:ttl.value.trim()||undefined,source_text:t,mode,style});
+   dropDraft();toast("Summary ready","ok");location.hash="#review/"+rec.id;
+  }catch(e){
+   if(authFail(e))return;
+   toast(e.message||"Something went wrong while summarising. Try again.","er");
+   fs.disabled=false;go.innerHTML=ic("spark")+" Generate summary";
+  }
+ });
+};
+
+const loading=r=>{r.innerHTML=`<section class="view sec"><div class="card empty"><span class="sp"></span><p class="mut" style="margin:12px 0 0">Loading…</p></div></section>`};
+const failBox=(r,title,msg,link)=>{r.innerHTML=`<section class="view sec"><div class="card empty"><h2></h2><p class="mut"></p><a class="btn p" href="${link||"#history"}">${link==="#new"?"Create a summary":"Go to History"}</a></div></section>`;$("h2",r).textContent=title;$(".mut",r).textContent=msg};
+
+views.review=async(r,id)=>{
+ loading(r);
+ let rec;
+ try{
+  if(!id){const l=await API.list({limit:1});if(!l.items.length){r.innerHTML=`<section class="view sec"><div class="card empty"><h2>Nothing to review yet</h2><p class="mut">Create a summary and it will appear here beside the original text.</p><a class="btn p" href="#new">Create a summary</a></div></section>`;return}id=l.items[0].id}
+  rec=await API.get(id);
+ }catch(e){if(authFail(e))return;
+  return failBox(r,e.status===404?"Summary not found":"Could not load the summary",e.status===404?"It may have been deleted.":e.message)}
+ r.innerHTML=`<section class="view sec"><div class="ph"><h2 style="margin:0">Review summary</h2><a class="btn sm" href="#history">${ic("hist")} History</a></div>
+ <div class="rv"><div class="card"><div class="ph"><h3 style="margin:0">Original text</h3><span class="mut" id="oc" style="font-size:.85rem"></span></div><div class="orig" id="orig" tabindex="0"></div></div>
+ <div class="card"><div class="ph"><h3 style="margin:0">Summary</h3><span class="row" id="bd" style="gap:8px"></span></div>
+ <label class="l" for="rt">Title</label><input type="text" id="rt" maxlength="100" style="margin-bottom:14px">
+ <label class="l" for="rs">Edit your summary</label><textarea id="rs" rows="10"></textarea>
+ <div class="meta"><span class="mut" id="wc"></span></div>
+ <div class="row" style="margin-top:14px"><button class="btn p" id="sv" disabled>${ic("check")} Save changes</button><button class="btn" id="ds" disabled>${ic("undo")} Discard</button><button class="btn" id="cp">${ic("copy")} Copy</button><button class="btn" id="dl">${ic("open")} Download</button><button class="btn" id="ls" hidden><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg> <span id="lt">Listen</span></button><button class="btn" id="fv">${ic("star")} Favorite</button></div></div></div></section>`;
+ $("#orig",r).textContent=rec.source_text;
+ $("#oc",r).textContent=`${words(rec.source_text).toLocaleString()} words, ${rec.source_text.length.toLocaleString()} characters`;
+ $("#bd",r).append(modeBadge(rec.mode),...(rec.style==="bullets"?[h("span",{class:"bdg"},"Bullets")]:[]),rec.engine==="mock"?h("span",{class:"bdg demo",title:"No AI key is configured, so a simple built-in summariser was used"},"Mock summariser"):h("span",{class:"bdg demo",title:"Written by the Claude AI API"},"AI-generated"));
+ const rt=$("#rt",r),rs=$("#rs",r),sv=$("#sv",r),ds=$("#ds",r);
+ let base={t:rec.title,s:rec.summary_text},saving=false;rt.value=base.t;rs.value=base.s;
+ const upd=()=>{const d=rt.value!==base.t||rs.value!==base.s;sv.disabled=saving||!d;ds.disabled=saving||!d;const n=words(rs.value),o=words(rec.source_text),rt2=w=>{const sec=w/200*60;return sec<60?Math.max(1,Math.round(sec))+" sec":Math.round(sec/60)+" min"};
+  $("#wc",r).textContent=n+" words, "+rt2(n)+" to read"+(o>n&&o>0?", "+Math.round((1-n/o)*100)+"% shorter than the original ("+rt2(o)+")":"")};
+ rt.addEventListener("input",upd);rs.addEventListener("input",upd);upd();
+ sv.addEventListener("click",async()=>{const s=rs.value.trim();if(!s){rs.classList.add("err");toast("The summary can’t be empty.","er");return}
+  rs.classList.remove("err");const t=rt.value.trim()||base.t;
+  saving=true;upd();sv.innerHTML='<span class="sp"></span> Saving…';
+  try{const u=await API.update(rec.id,{title:t,summary_text:s});base={t:u.title,s:u.summary_text};rt.value=base.t;rs.value=base.s;toast("Changes saved","ok")}
+  catch(e){if(authFail(e))return;toast(e.message||"Could not save changes.","er")}
+  saving=false;sv.innerHTML=ic("check")+" Save changes";upd()});
+ rs.addEventListener("input",()=>rs.classList.remove("err"));
+ ds.addEventListener("click",()=>{rt.value=base.t;rs.value=base.s;upd();toast("Changes discarded")});
+ $("#cp",r).addEventListener("click",()=>copy(rs.value));
+ const ls=$("#ls",r),lt=$("#lt",r),TTS=typeof speechSynthesis!=="undefined"&&typeof SpeechSynthesisUtterance!=="undefined";
+ if(TTS){ls.hidden=false;
+  const stop=()=>{try{speechSynthesis.cancel()}catch{}lt.textContent="Listen";ls.setAttribute("aria-pressed","false")};
+  ls.addEventListener("click",()=>{
+   if(ls.getAttribute("aria-pressed")==="true"){stop();return}
+   const txt=rs.value.replace(/^\s*[-*\u2022]\s+/gm,"").trim();if(!txt)return;
+   const u=new SpeechSynthesisUtterance(txt);if(/[\u0900-\u097F]/.test(txt))u.lang="hi-IN";
+   u.onend=()=>{lt.textContent="Listen";ls.setAttribute("aria-pressed","false")};
+   u.onerror=e=>{lt.textContent="Listen";ls.setAttribute("aria-pressed","false");if(e&&e.error&&e.error!=="canceled"&&e.error!=="interrupted")toast("Could not play audio on this device.","er")};
+   try{speechSynthesis.cancel();speechSynthesis.speak(u);lt.textContent="Stop";ls.setAttribute("aria-pressed","true")}catch{toast("Could not play audio on this device.","er")}});
+  addEventListener("hashchange",()=>{try{speechSynthesis.cancel()}catch{}},{once:true})}
+ $("#dl",r).addEventListener("click",()=>download((rt.value||"summary").replace(/[^\w-]+/g,"_")+".txt",rt.value+"\n\n"+rs.value+"\n"));
+ const fv=$("#fv",r);let fav=!!rec.favorite;const paint=()=>{fv.classList.toggle("fav",fav);fv.setAttribute("aria-pressed",String(fav))};paint();
+ fv.addEventListener("click",async()=>{try{fav=(await API.update(rec.id,{favorite:!fav})).favorite;paint()}catch(e){authFail(e)||toast(e.message,"er")}});
+};
+
+views.history=r=>{
+ const q={page:1,mode:"",search:""};
+ r.innerHTML=`<section class="view sec"><div class="ph"><div><h2 style="margin:0">History</h2><p class="mut" id="hc" style="margin:4px 0 0">Loading…</p></div><a class="btn p" href="#new">${ic("spark")} New summary</a></div>
+ <div class="row hf"><input type="text" id="hs" maxlength="100" placeholder="Search by title…" aria-label="Search by title"><select id="hm" aria-label="Filter by length"><option value="">All lengths</option><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option><option value="fav">★ Favorites</option></select></div>
+ <div class="grid" id="hl" style="margin-top:20px"></div><div class="row pg" id="pg" style="justify-content:center;margin-top:20px"></div></section>`;
+ const list=$("#hl",r),hc=$("#hc",r),pg=$("#pg",r);
+ let seq=0;
+ async function load(){
+  const my=++seq;list.replaceChildren(h("div",{class:"card empty",style:"grid-column:1/-1"},h("span",{class:"sp"})));pg.replaceChildren();
+  let d;
+  try{d=await API.list({page:q.page,limit:9,mode:q.mode==="fav"?"":q.mode,favorite:q.mode==="fav",search:q.search})}
+  catch(e){if(my!==seq||authFail(e))return;hc.textContent="Could not load your summaries.";list.replaceChildren(h("div",{class:"card empty",style:"grid-column:1/-1"},h("p",{class:"mut"},e.message),h("button",{class:"btn p",onclick:load},"Try again")));return}
+  if(my!==seq)return;
+  if(q.page>1&&!d.items.length&&d.total_pages>0){q.page=d.total_pages;return load()}
+  hc.textContent=d.total?`${d.total} saved summar${d.total>1?"ies":"y"}`:(q.search||q.mode?"No matches.":"Your saved summaries appear here.");
+  list.replaceChildren();
+  if(!d.items.length){list.append(h("div",{class:"card empty",style:"grid-column:1/-1"},h("h3",{},q.search||q.mode?"No summaries match":"No summaries yet"),h("p",{class:"mut"},q.search||q.mode?"Try a different search or length.":"Summarise your first text and it will be saved here."),h("a",{class:"btn p",href:"#new"},"Create a summary")));return}
+  d.items.forEach(rec=>{
+   const del=h("button",{class:"btn sm dg",html:ic("trash")+" Delete"});let armed=false,tm;
+   del.addEventListener("click",async()=>{
+    if(!armed){armed=true;del.classList.add("arm");del.innerHTML=ic("trash")+" Confirm delete";tm=setTimeout(()=>{armed=false;del.classList.remove("arm");del.innerHTML=ic("trash")+" Delete"},3000);return}
+    clearTimeout(tm);del.disabled=true;
+    try{await API.remove(rec.id);toast("Summary deleted","ok");load()}
+    catch(e){if(authFail(e))return;del.disabled=false;toast(e.message||"Could not delete.","er")}});
+   const st=h("button",{class:"btn sm"+(rec.favorite?" fav":""),title:"Favorite","aria-label":"Toggle favorite","aria-pressed":String(!!rec.favorite),html:ic("star"),onclick:async()=>{try{const u=await API.update(rec.id,{favorite:!rec.favorite});rec.favorite=u.favorite;st.classList.toggle("fav",u.favorite);st.setAttribute("aria-pressed",String(u.favorite))}catch(e){authFail(e)||toast(e.message,"er")}}});
+   list.append(h("article",{class:"card hc"},
+    h("h3",{title:rec.title},rec.title),
+    h("div",{class:"row",style:"gap:8px;margin-top:8px"},modeBadge(rec.mode),h("span",{class:"mut",style:"font-size:.85rem"},fmt(rec.created_at))),
+    h("p",{class:"pv"},rec.summary_text),
+    h("div",{class:"row",style:"gap:8px"},
+     h("button",{class:"btn sm p",html:ic("open")+" Open",onclick:()=>{location.hash="#review/"+rec.id}}),
+     h("button",{class:"btn sm",html:ic("copy")+" Copy",onclick:()=>copy(rec.summary_text)}),st,del)));
+  });
+  if(d.total_pages>1){
+   const prev=h("button",{class:"btn sm",type:"button",onclick:()=>{q.page--;load()}},"Previous"),next=h("button",{class:"btn sm",type:"button",onclick:()=>{q.page++;load()}},"Next");
+   prev.disabled=d.page<=1;next.disabled=d.page>=d.total_pages;
+   pg.append(prev,h("span",{class:"mut"},`Page ${d.page} of ${d.total_pages}`),next);
+  }
+ }
+ let tm;$("#hs",r).addEventListener("input",e=>{clearTimeout(tm);tm=setTimeout(()=>{q.search=e.target.value.trim();q.page=1;load()},300)});
+ $("#hm",r).addEventListener("change",e=>{q.mode=e.target.value;q.page=1;load()});
+ load();
+};
+
+/* ---------- Sign in and register ---------- */
+function authView(r,isReg){
+ r.innerHTML=`<section class="view sec auth"><div class="card"><h2>${isReg?"Create your account":"Welcome back"}</h2><p class="mut">${isReg?"Sign up to save summaries to your own history.":"Sign in to create and manage your summaries."}</p>
+ <form id="af" novalidate style="display:grid;gap:16px">
+ ${isReg?`<div><label class="l" for="an">Name</label><input type="text" id="an" autocomplete="name" maxlength="60"></div>`:""}
+ <div><label class="l" for="ae">Email</label><input type="email" id="ae" autocomplete="email" maxlength="254"></div>
+ <div><label class="l" for="ap">Password</label><input type="password" id="ap" autocomplete="${isReg?"new-password":"current-password"}" maxlength="72">${isReg?`<small class="mut">At least 8 characters.</small>`:""}</div>
+ <p class="bad" id="ae-err" role="alert" style="margin:0;min-height:1.2em"></p>
+ <button class="btn p" id="ab" type="submit">${isReg?"Create account":"Sign in"}</button></form>
+ <p class="mut" style="margin:18px 0 0">${isReg?`Already have an account? <a href="#login">Sign in</a>`:`New here? <a href="#register">Create an account</a>`}</p></div></section>`;
+ const err=$("#ae-err",r),btn=$("#ab",r);
+ $("#af",r).addEventListener("submit",async e=>{
+  e.preventDefault();err.textContent="";
+  const name=isReg?$("#an",r).value.trim():"",email=$("#ae",r).value.trim(),pw=$("#ap",r).value;
+  if(isReg&&name.length<2)return err.textContent="Name must be at least 2 characters.";
+  if(!/^\S+@\S+\.\S+$/.test(email))return err.textContent="Enter a valid email address.";
+  if(isReg&&pw.length<8)return err.textContent="Password must be at least 8 characters.";
+  if(!pw)return err.textContent="Password is required.";
+  btn.disabled=true;btn.innerHTML='<span class="sp"></span> Please wait…';
+  try{
+   curUser=isReg?await API.register(name,email,pw):await API.login(email,pw);
+   renderNav();toast(isReg?"Account created":"Signed in","ok");
+   const go=nextHash||"#dashboard";nextHash=null;location.hash=go;
+  }catch(ex){err.textContent=ex.details?.[0]?.message||ex.message;btn.disabled=false;btn.textContent=isReg?"Create account":"Sign in"}
+ });
+}
+views.login=r=>authView(r,false);
+views.register=r=>authView(r,true);
+
+/* ---------- Test results (runs the six tests against this live app, real AI included) ---------- */
+const SRC="Remote work has changed how teams collaborate. Many employees report fewer interruptions and better focus at home, but they miss the casual conversations that spark ideas. Companies now try hybrid schedules, shared documents and regular check-ins to balance flexibility with connection. Leaders say clear communication habits matter more than where people sit.";
+const rejects=async(fn,status)=>{try{await fn();return false}catch(e){return status?e.status===status:true}};
+const TESTS=[
+ {n:1,name:"Source shorter than 100 characters is rejected",run:async(c)=>{
+  c("A 23-character text is rejected with a 400 validation error",await rejects(()=>API.summarize({source_text:"Too short to summarise.",mode:"short"}),400));
+  c("A 99-character text is rejected",await rejects(()=>API.summarize({source_text:"x".repeat(99),mode:"short"}),400));
+  c("Nothing was saved from the rejected requests",!(await API.list({limit:50,search:"Too short"})).items.length)}},
+ {n:2,name:"Short, Medium and Long summaries are created with the source visible",run:async(c,fx)=>{
+  const len={};fx.ids=[];
+  for(const m of["short","medium","long"]){
+   const rec=await API.summarize({title:"[TEST] "+m,source_text:SRC,mode:m});fx.ids.push(rec.id);len[m]=rec.summary_text.length;
+   const got=await API.get(rec.id);
+   c(`${m}: AI summary created and saved with mode "${m}"`,!!rec.summary_text&&got.mode===m,"AI wrote: "+rec.summary_text.slice(0,160));
+   c(`${m}: original text is stored and shown beside the summary`,got.source_text===SRC)}
+  c("Short summary is shorter than the Long summary",len.short<len.long,`${len.short} vs ${len.long} characters`)}},
+ {n:3,name:"Edited summary is saved and persists",run:async(c,fx)=>{
+  const id=fx.ids[0],u=await API.update(id,{title:"[TEST] edited",summary_text:"My edited summary."}),g=await API.get(id);
+  c("Edit is saved",u.summary_text==="My edited summary.");c("Edit is still there when the record is loaded again",g.summary_text==="My edited summary."&&g.title==="[TEST] edited");
+  c("An empty summary is rejected",await rejects(()=>API.update(id,{summary_text:"   "}),400))}},
+ {n:4,name:"History lists, filters, favourites and deletes",run:async(c,fx)=>{
+  const l=await API.list({limit:50,search:"[TEST]"});c("All 3 test summaries appear in History",l.total===3);
+  c("Source text is left out of the list (loaded on open)",l.items.every(x=>x.source_text===undefined));
+  await API.update(fx.ids[1],{favorite:true});c("Favourite filter returns the starred summary",(await API.list({favorite:true,search:"[TEST]"})).items.some(x=>x.id===fx.ids[1]));
+  c("Length filter returns only that length",(await API.list({mode:"long",search:"[TEST]"})).items.every(x=>x.mode==="long"));
+  await API.remove(fx.ids[2]);c("A deleted summary can no longer be opened",await rejects(()=>API.get(fx.ids[2]),404))}},
+ {n:5,name:"Permissions: sign-in required, users cannot see each other's data",run:async(c,fx)=>{
+  const home=API.test.sid(),mail=["t5a-"+Date.now()+"@test.dev","t5b-"+Date.now()+"@test.dev"];fx.mails=mail;
+  try{await API.register("Tester A",mail[0],"Password123");const n=await API.seed();const mine=(await API.list({limit:5})).items[0];c("User A has their own record",n>0&&!!mine);
+   await API.register("Tester B",mail[1],"Password123");
+   c("User B cannot open User A's record (404)",await rejects(()=>API.get(mine.id),404));c("User B cannot edit it",await rejects(()=>API.update(mine.id,{title:"hacked"}),404));
+   c("User B cannot delete it",await rejects(()=>API.remove(mine.id),404));c("User B's History is empty",(await API.list()).total===0);
+   API.logout();c("Signed out: list is refused (401)",await rejects(()=>API.list(),401));c("Signed out: summarise is refused (401)",await rejects(()=>API.summarize({source_text:SRC,mode:"short"}),401))}
+  finally{API.test.restore(home,mail)}}},
+ {n:6,name:"Validation and sign-in errors",run:async(c)=>{
+  c("Wrong password is rejected (401)",await rejects(()=>API.login(curUser.email,"definitely-wrong-1"),401));
+  c("Duplicate email is rejected (409)",await rejects(()=>API.register("Dup User",curUser.email,"Password123"),409));
+  c("Password shorter than 8 characters is rejected",await rejects(()=>API.register("Short Pw","short@test.dev","abc"),400));
+  c("Text over 20,000 characters is rejected",await rejects(()=>API.summarize({source_text:"a".repeat(20001),mode:"short"}),400));
+  c("An invalid length (mode) is rejected",await rejects(()=>API.summarize({source_text:SRC,mode:"huge"}),400));
+  c("The session is still signed in after these failures",API.isSignedIn())}}
+];
+const TK=()=>"ats.tests."+(curUser?curUser.id:"x");
+const loadRes=()=>{try{return JSON.parse(localStorage.getItem(TK()))||{}}catch{return{}}};
+function report(res){const L=["# AI Text Summariser: test results","",`User: ${curUser.name} (${curUser.email})`,"Environment: live website, real AI (Claude) for summaries",""];
+ TESTS.forEach(t=>{const x=res[t.n];L.push(`## Test ${t.n}: ${t.name}`,`Result: ${x?(x.pass?"PASS":"FAIL"):"not run"}${x?"  ("+new Date(x.at).toLocaleString()+")":""}`);(x?.checks||[]).forEach(k=>L.push(`- [${k.ok?"x":" "}] ${k.label}${k.detail?" ("+k.detail+")":""}`));L.push("")});
+ const done=TESTS.filter(t=>res[t.n]);L.push(`Summary: ${done.filter(t=>res[t.n].pass).length} of ${TESTS.length} passed.`);return L.join("\n")}
+views.tests=async r=>{
+ if(!curUser){loading(r);try{curUser=await API.me();renderNav()}catch(e){if(authFail(e))return;return failBox(r,"Could not load",e.message,"#home")}}
+ let res=loadRes();
+ r.innerHTML=`<section class="view sec"><div class="ph"><div><h2 style="margin:0">Test results</h2><p class="mut" style="margin:4px 0 0">Six tests run against this live site, using the real AI. Test summaries are removed afterwards.</p></div><div class="row"><button class="btn p" id="rn">${ic("spark")} Run all 6 tests</button><button class="btn" id="dr">${ic("open")} Download report</button></div></div>
+ <div class="card tw"><table><thead><tr><th>#</th><th>Test</th><th>Result</th><th>Last run</th></tr></thead><tbody id="tb"></tbody></table></div><div id="td"></div></section>`;
+ const tb=$("#tb",r),td=$("#td",r);
+ const paint=()=>{tb.replaceChildren();td.replaceChildren();TESTS.forEach(t=>{const x=res[t.n];
+  tb.append(h("tr",{},h("td",{},String(t.n)),h("td",{},t.name),h("td",{class:x?(x.pass?"good":"bad"):"mut"},x?(x.running?"Running…":x.pass?"PASS":"FAIL"):"Not run"),h("td",{class:"mut"},x&&x.at&&!x.running?new Date(x.at).toLocaleString():"-")));
+  if(x&&x.checks.length){const d=h("details",{open:""},h("summary",{},`Test ${t.n}: ${t.name}`));x.checks.forEach(k=>d.append(h("p",{class:k.ok?"good":"bad",style:"margin:4px 0"},(k.ok?"✓ ":"✗ ")+k.label+(k.detail?" — "+k.detail:""))));td.append(d)}})};
+ paint();
+ $("#dr",r).addEventListener("click",()=>{if(!TESTS.some(t=>res[t.n]))return toast("Run the tests first.","er");download("test-results.md",report(res),"text/markdown")});
+ $("#rn",r).addEventListener("click",async()=>{const b=$("#rn",r);b.disabled=true;b.innerHTML='<span class="sp"></span> Running…';res={};const fx={};
+  try{for(const t of TESTS){const checks=[];res[t.n]={running:true,checks,pass:false};paint();
+    const c=(label,ok,detail)=>{checks.push({label,ok:!!ok,detail:detail||""});paint()};
+    try{await t.run(c,fx)}catch(e){if(e.status===401&&t.n!==5){authFail(e);return}c("Test could not finish: "+(e.message||"error"),false)}
+    res[t.n]={checks,pass:checks.length>0&&checks.every(k=>k.ok),at:new Date().toISOString()};paint();try{localStorage.setItem(TK(),JSON.stringify(res))}catch{}}
+   toast(`${TESTS.filter(t=>res[t.n].pass).length} of 6 tests passed`,"ok")}
+  finally{for(const id of fx.ids||[])try{await API.remove(id)}catch{}
+   b.disabled=false;b.innerHTML=ic("spark")+" Run all 6 tests"}});
+};
+
+views.dashboard=async r=>{
+ loading(r);
+ let st,rec;
+ try{[st,rec]=await Promise.all([API.stats(),API.list({limit:5}),curUser?0:API.me().then(u=>{curUser=u;renderNav()})])}catch(e){if(authFail(e))return;return failBox(r,"Could not load the dashboard",e.message,"#home")}
+ const hr=new Date().getHours(),greet=hr<12?"Good morning":hr<18?"Good afternoon":"Good evening";
+ const saved=st.source_chars?Math.max(0,Math.round(100-st.summary_chars/st.source_chars*100)):0,mx=Math.max(1,...st.days.map(d=>d.count)),mm=Math.max(1,...Object.values(st.modes));
+ r.innerHTML=`<section class="view sec"><div class="ph"><div><h2 style="margin:0"></h2><p class="mut" style="margin:4px 0 0">Here is what is happening with your summaries.</p></div><a class="btn p" href="#new">${ic("spark")} New summary</a></div>
+ <div class="stats"><div class="card stat"><b>${st.total}</b><span>Total summaries</span></div><div class="card stat"><b>${st.favorites}</b><span>Favorites</span></div><div class="card stat"><b>${Math.round(st.source_chars/6).toLocaleString()}</b><span>Words processed (approx.)</span></div><div class="card stat"><b>${saved}%</b><span>Text reduced</span></div></div>
+ <div class="dash2"><div class="card"><h3>Activity, last 14 days</h3><div class="bars" id="bs"></div><div class="bar-l"><span>${fmt(st.days[0].date)}</span><span>Today</span></div></div>
+ <div class="card"><h3>By length</h3>${["short","medium","long"].map(m=>`<div class="mrow"><span style="text-transform:capitalize">${m}</span><u><i style="width:${st.modes[m]/mm*100}%"></i></u><b>${st.modes[m]}</b></div>`).join("")}</div></div>
+ <div class="dash2"><div class="card"><h3>Quick summary</h3><form id="qf" novalidate style="display:grid;gap:12px"><textarea id="qs" rows="5" placeholder="Paste at least 100 characters…"></textarea><div class="row"><select id="qm" aria-label="Length"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select><button class="btn p" id="qb" type="submit">${ic("spark")} Summarise</button></div></form></div>
+ <div class="card"><h3>Recent</h3><div id="rc"></div><a class="btn sm" href="#history" style="margin-top:10px">View all</a></div></div></section>`;
+ $("h2",r).textContent=`${greet}${userName()?", "+userName():""}`;
+ st.days.forEach(d=>{const i=h("i",{title:`${fmt(d.date)}: ${d.count}`,style:`height:${d.count/mx*100}%`});if(!d.count)i.dataset.z=1;$("#bs",r).append(i)});
+ const rc=$("#rc",r);if(!rec.items.length)rc.append(h("p",{class:"mut"},"Nothing yet. Create your first summary."));
+ rec.items.forEach(x=>rc.append(h("a",{href:"#review/"+x.id,style:"display:block;padding:8px 0;border-bottom:1px solid var(--bd);color:var(--tx);text-decoration:none"},h("b",{},x.title),h("span",{class:"mut",style:"display:block;font-size:.8rem"},x.mode+" · "+fmt(x.created_at)))));
+ $("#qf",r).addEventListener("submit",async e=>{e.preventDefault();const t=$("#qs",r).value.trim();if(t.length<100||t.length>20000)return toast("Enter between 100 and 20,000 characters.","er");
+  const b=$("#qb",r);b.disabled=true;b.innerHTML='<span class="sp"></span> Summarising…';
+  try{const x=await API.summarize({source_text:t,mode:$("#qm",r).value});location.hash="#review/"+x.id}catch(ex){if(authFail(ex))return;toast(ex.message,"er");b.disabled=false;b.innerHTML=ic("spark")+" Summarise"}});
+};
+
+views.settings=async r=>{
+ if(!curUser){loading(r);try{curUser=await API.me();renderNav()}catch(e){if(authFail(e))return;return failBox(r,"Could not load your profile",e.message,"#home")}}
+ r.innerHTML=`<section class="view sec"><h2>Settings</h2><p class="mut">Manage your profile, security and appearance.</p><div class="setg">
+ <div class="card"><h3>Profile</h3><form id="pf" novalidate><div><label class="l" for="pn">Name</label><input type="text" id="pn" maxlength="60"></div><div><label class="l" for="pe">Email</label><input type="text" id="pe" disabled></div><div><button class="btn p" type="submit">Save profile</button></div></form></div>
+ <div class="card"><h3>Change password</h3><form id="pw" novalidate><div><label class="l" for="p1">Current password</label><input type="password" id="p1" autocomplete="current-password" maxlength="72"></div><div><label class="l" for="p2">New password</label><input type="password" id="p2" autocomplete="new-password" maxlength="72"><small class="mut">At least 8 characters.</small></div><p class="bad" id="pwe" role="alert" style="margin:0"></p><div><button class="btn p" type="submit">Update password</button></div></form></div>
+ <div class="card"><h3>Theme</h3><div class="tcards" id="tc"></div></div>
+ <div class="card"><h3>Your data</h3><p class="mut">Download every summary you have saved as a JSON file.</p><div class="row"><button class="btn" id="ex">${ic("open")} Export all</button><button class="btn dg" id="so">${ic("x")} Sign out</button>${API.seed?`<button class="btn" id="sd">${ic("spark")} Load sample data</button>`:""}</div></div></div></section>`;
+ $("#pn",r).value=curUser.name;$("#pe",r).value=curUser.email;
+ $("#pf",r).addEventListener("submit",async e=>{e.preventDefault();const n=$("#pn",r).value.trim();if(n.length<2)return toast("Name must be at least 2 characters.","er");
+  try{curUser=await API.updateProfile(n);renderNav();toast("Profile saved","ok")}catch(ex){authFail(ex)||toast(ex.message,"er")}});
+ $("#pw",r).addEventListener("submit",async e=>{e.preventDefault();const er=$("#pwe",r),a=$("#p1",r).value,b=$("#p2",r).value;er.textContent="";
+  if(!a)return er.textContent="Enter your current password.";if(b.length<8)return er.textContent="New password must be at least 8 characters.";
+  try{await API.changePassword(a,b);$("#p1",r).value=$("#p2",r).value="";toast("Password updated","ok")}catch(ex){authFail(ex)||(er.textContent=ex.message)}});
+ Object.entries(THEMES).forEach(([k,v])=>{const l=h("label",{},h("input",{type:"radio",name:"tm",value:k}),h("span",{},h("em",{style:`background:linear-gradient(135deg,${v[1]})`}),v[0]));if(k===curTheme())l.firstChild.checked=true;l.firstChild.addEventListener("change",()=>setTheme(k));$("#tc",r).append(l)});
+ $("#ex",r).addEventListener("click",async()=>{try{let all=[],pg=1,d;do{d=await API.list({page:pg++,limit:50});all=all.concat(d.items)}while(pg<=d.total_pages);
+  download("summaries.json",JSON.stringify(all,null,2),"application/json");toast(`Exported ${all.length} summaries`,"ok")}catch(ex){authFail(ex)||toast(ex.message,"er")}});
+ if(API.seed)$("#sd",r).addEventListener("click",async()=>{try{const n=await API.seed();toast(n?`Added ${n} sample summaries`:"Sample data is already loaded","ok")}catch(ex){authFail(ex)||toast(ex.message,"er")}});
+ $("#so",r).addEventListener("click",()=>{API.logout();curUser=null;renderNav();location.hash="#home"});
+};
+
+views.guide=r=>{
+ const st=[["Open New Summary","Choose New Summary in the menu."],["Paste your text","Add at least 100 characters, up to 20,000. A title is optional."],["Choose a length","Pick Short, Medium or Long."],["Generate and review","Press Generate summary. The original text sits beside the summary."],["Edit and save","Change the wording, then press Save changes. Find it again in History."]];
+ r.innerHTML=`<section class="view sec"><h2>Usage guide</h2><p class="mut">Five steps from pasted text to a finished summary.</p>
+ <div class="card" style="display:grid;gap:20px">${st.map((s,i)=>`<div class="step"><span class="num">${i+1}</span><div><h3 style="margin:0 0 2px">${s[0]}</h3><span class="mut">${s[1]}</span></div></div>`).join("")}</div>
+ <h2 style="margin-top:36px">Who it is for</h2><div class="card tw"><table><thead><tr><th>User</th><th>Example text</th><th>Suggested length</th></tr></thead><tbody><tr><td>Student</td><td>A journal article or textbook chapter</td><td>Medium or Long</td></tr><tr><td>Club member</td><td>Minutes of a committee meeting</td><td>Short or Medium</td></tr></tbody></table></div>
+ <h2 style="margin-top:36px">Summary lengths</h2><div class="card tw"><table><thead><tr><th>Length</th><th>What you get</th><th>Best for</th></tr></thead><tbody>
+ <tr><td>Short</td><td>1 to 2 sentences</td><td>The main idea</td></tr><tr><td>Medium</td><td>3 to 4 sentences</td><td>Key points</td></tr><tr><td>Long</td><td>6 to 8 sentences</td><td>Detailed coverage</td></tr></tbody></table></div>
+ <h2 style="margin-top:36px">Short text demo</h2>
+  <div class="card" style="display:grid;gap:12px"><p class="mut" style="margin:0">See what happens when the text is under 100 characters. This is a demo only: nothing is saved or sent to the AI.</p>
+  <textarea id="dsrc" rows="3" aria-label="Demo text" aria-describedby="dh">Hello, this is a short test.</textarea>
+  <div class="row" style="justify-content:space-between"><span id="dh" class="mut" role="status"></span><span id="dc" class="mut"></span></div>
+  <div class="row"><button class="btn p" id="dgo" type="button">Generate summary</button><button class="btn" id="dlong" type="button">Use 100+ character example</button><button class="btn" id="dshort" type="button">Use short example</button></div>
+  <p id="dres" role="alert" style="margin:0"></p></div>
+  <h2 style="margin-top:36px">Questions</h2>
+ <details><summary>How much text can I summarise?</summary><p>Between 100 and 20,000 characters. Shorter text is rejected because there is nothing to condense.</p></details>
+ <details><summary>Can I change the summary?</summary><p>Yes. Edit it on the review screen and press Save changes. Discard returns it to the last saved version.</p></details>
+ <details><summary>Where are my summaries stored?</summary><p>They are stored in this browser on this device, under your account. They do not move to another device or browser, and clearing the site data in your browser removes them. Use Export in Settings to keep a copy.</p></details>
+ <details><summary>How is the summary created, and is it a mock?</summary><p>It is a real AI call (Claude), not a mock. The text you paste is sent to the AI, the answer is saved with your record, and every AI summary is labelled “AI-generated” on the review screen.</p></details>
+ <details><summary>Who can see my summaries?</summary><p>Only you. Every summary belongs to your account and other users cannot open, edit or delete it.</p></details>
+ <details><summary>How do I delete a summary?</summary><p>Open History, press Delete, then press Confirm delete.</p></details>
+ <div class="row" style="margin-top:20px"><a class="btn p" href="#new">Create a summary</a></div></section>`;
+
+  const ds=$("#dsrc",r),dh=$("#dh",r),dc=$("#dc",r),dres=$("#dres",r);
+  const dupd=()=>{const n=ds.value.trim().length;dc.textContent=n.toLocaleString()+" / 20,000";ds.classList.remove("err");dres.textContent="";
+   if(!n){dh.textContent="Minimum 100 characters";dh.className="mut"}
+   else if(n<100){const k=100-n;dh.textContent=`${k} more character${k>1?"s":""} needed`;dh.className="bad"}
+   else{dh.textContent="Ready to summarise";dh.className="good"}};
+  ds.addEventListener("input",dupd);dupd();
+  $("#dshort",r).addEventListener("click",()=>{ds.value="Hello, this is a short test.";dupd()});
+  $("#dlong",r).addEventListener("click",()=>{ds.value="Remote work has changed how teams collaborate. Many employees report fewer interruptions and better focus at home, but they miss the casual conversations that spark ideas.";dupd()});
+  $("#dgo",r).addEventListener("click",()=>{const t=ds.value.trim();
+   if(t.length<100){ds.classList.add("err","shake");setTimeout(()=>ds.classList.remove("shake"),350);dres.className="bad";dres.textContent="Rejected: Please enter at least 100 characters. No summary was created.";toast("Please enter at least 100 characters.","er")}
+   else{dres.className="good";dres.textContent="Accepted: this text is long enough. In the real form it would now be sent to the AI."}});
+};
+
+
+const HELP=[
+ {g:"Getting started",q:"How do I create a summary?",a:"Open New Summary, paste your text, choose Short, Medium or Long, then press Generate summary. You can also press Ctrl+Enter (Cmd+Enter on Mac) inside the text box. A title is optional."},
+ {g:"Getting started",q:"How much text do I need?",a:"Between 100 and 20,000 characters. The counter under the text box tells you how many more characters are needed. Shorter text is rejected because there is nothing to condense."},
+ {g:"Getting started",q:"Which length should I choose?",a:"Short gives 1 to 2 sentences for the main idea, Medium gives 3 to 4 sentences for key points, and Long gives 6 to 8 sentences for detail. If unsure, start with Medium."},
+ {g:"Getting started",q:"Which languages work?",a:"The summary is written in the same language as the text you paste."},
+ {g:"Getting started",q:"Can I upload a file?",a:"Yes. On New Summary press Upload .txt or .md file, or drag a text file onto the text box. Only plain text files up to 200 KB are supported. PDF and Word files are not supported, so copy the text from them instead."},
+ {g:"Getting started",q:"What does the Format option do?",a:"Paragraph gives flowing sentences. Bullet points gives the key points as a list, which suits meeting notes. The length setting still controls how much detail you get."},
+ {g:"Getting started",q:"Where can I see an example?",a:"On New Summary press Sample article or Sample meeting minutes. The text box fills with an example and sensible settings. If you already typed something, press Clear first."},
+ {g:"Getting started",q:"Did I lose my text if I closed the page?",a:"Not usually. A draft of the text box is saved on this device and restored the next time you open New Summary. It is removed when you generate a summary or press Clear."},
+ {g:"Your summaries",q:"What does the Listen button do?",a:"On the review screen, Listen reads the summary aloud using your browser\u2019s voice. Press it again to stop. It only appears when your browser supports speech, and the voices available depend on your device."},
+ {g:"Your summaries",q:"How do I edit a summary?",a:"Open it on the review screen, change the wording and press Save changes. Discard returns it to the last saved version."},
+ {g:"Your summaries",q:"How do I find or delete an old summary?",a:"Open History. Search by title, filter by length or favourites. To delete, press Delete and then Confirm delete."},
+ {g:"Your summaries",q:"How do I keep a copy of my summaries?",a:"Open Settings and press Export all. It downloads every saved summary as a JSON file."},
+ {g:"Your summaries",q:"Why are my summaries missing on another device?",a:"Summaries are stored in the browser on the device you used, under your account. They do not move to another device or browser, and clearing the browser's site data removes them. Use Export all to keep a copy."},
+ {g:"Problems and fixes",q:"I see \u201cPlease enter at least 100 characters\u201d.",a:"Your text is too short. Add more text until the counter turns green and says Ready to summarise."},
+ {g:"Problems and fixes",q:"I see \u201cThe AI service is not set up on this site yet\u201d.",a:"This site was opened without its AI connection. If you run the site yourself, add the ANTHROPIC_API_KEY setting in your hosting dashboard and redeploy. The README explains how."},
+ {g:"Problems and fixes",q:"I see \u201cAllow Claude access to create summaries\u201d.",a:"This appears when the page runs inside Claude. Allow the access request, then press Generate summary again."},
+ {g:"Problems and fixes",q:"I see \u201cToo many requests\u201d.",a:"Too many summaries were requested in a short time. Wait about a minute and try again."},
+ {g:"Problems and fixes",q:"I see \u201cThe AI could not summarise this right now\u201d.",a:"The AI service had a temporary problem or your connection dropped. Press Generate summary again. Your text stays in the box."},
+ {g:"Problems and fixes",q:"I forgot my password.",a:"There is no password reset, because accounts live only in this browser. If you can still sign in on this device, change the password in Settings. Otherwise create a new account."},
+ {g:"Problems and fixes",q:"The page looks wrong or too dark.",a:"Use the theme menu at the top right to switch between Midnight, Light, Ocean, Sunset and Emerald."}
+];
+views.help=r=>{
+ r.innerHTML=`<section class="view sec"><h2>Help</h2><p class="mut">Quick answers for using the summariser and fixing common problems.</p>
+ <div class="card" style="display:grid;gap:14px"><h3 style="margin:0">Quick start</h3>
+ <div class="step"><span class="num">1</span><div><h3 style="margin:0 0 2px">Paste your text</h3><span class="mut">At least 100 characters, up to 20,000.</span></div></div>
+ <div class="step"><span class="num">2</span><div><h3 style="margin:0 0 2px">Choose a length</h3><span class="mut">Short, Medium or Long.</span></div></div>
+ <div class="step"><span class="num">3</span><div><h3 style="margin:0 0 2px">Generate, review and save</h3><span class="mut">Compare with the original, edit if needed, and find it later in History.</span></div></div>
+ <div class="row"><a class="btn p" href="#new">Create a summary</a><a class="btn" href="#guide">Open the usage guide</a></div></div>
+ <h2 style="margin-top:36px">Shortcuts</h2>
+ <div class="card tw"><table><thead><tr><th>Keys</th><th>What it does</th></tr></thead><tbody><tr><td>Ctrl+Enter or Cmd+Enter</td><td>Generate the summary from the text box on New Summary</td></tr></tbody></table></div>
+ <h2 style="margin-top:36px">Questions and fixes</h2>
+ <div><label class="l" for="hq">Search help</label><input type="text" id="hq" maxlength="100" placeholder="For example: password, length, delete" autocomplete="off"></div>
+ <div id="hl" style="margin-top:14px"></div>
+ <p class="mut" id="hn" role="status" style="margin-top:14px"></p></section>`;
+ const hl=$("#hl",r),hq=$("#hq",r),hn=$("#hn",r);
+ const paint=()=>{const q=hq.value.trim().toLowerCase();hl.replaceChildren();let n=0,last="";
+  HELP.forEach(it=>{if(q&&!(it.q+" "+it.a+" "+it.g).toLowerCase().includes(q))return;n++;
+   if(it.g!==last){last=it.g;hl.append(h("h3",{style:"margin:22px 0 8px"},it.g))}
+   hl.append(h("details",{},h("summary",{},it.q),h("p",{},it.a)))});
+  hn.textContent=n?"":"No help topics match. Try another word, or open the usage guide.";};
+ hq.addEventListener("input",paint);paint();
+};
+
+/* ---------- Router and navigation ---------- */
+const app=$("#app");
+let renderSeq=0;
+async function render(){
+ const [k0,param]=location.hash.slice(1).split("/");
+ const k=views[k0]?k0:"home";
+ if(PROTECTED.includes(k)&&!API.isSignedIn()){toLogin();return}
+ if((k==="login"||k==="register")&&API.isSignedIn()){location.hash="#dashboard";return}
+ const my=++renderSeq;
+ app.replaceChildren();
+ try{await views[k](app,param)}catch(e){if(my===renderSeq&&!authFail(e))failBox(app,"Something went wrong",e.message||"Please try again.","#home")}
+ if(my!==renderSeq)return;
+ renderNav();
+ $("#lk").classList.remove("open");$("#bg").setAttribute("aria-expanded","false");scrollTo(0,0);
+}
+addEventListener("hashchange",render);
+$("#bg").addEventListener("click",()=>{const o=$("#lk").classList.toggle("open");$("#bg").setAttribute("aria-expanded",o)});
+if(API.test)$("#lk a[data-r=guide]").insertAdjacentHTML("beforebegin",'<a href="#tests" data-r="tests">Tests</a>');
+renderNav();render();
+if(API.isSignedIn())API.me().then(u=>{curUser=u;renderNav()}).catch(e=>{authFail(e)});
+
+</script>
+</body>
+</html>
